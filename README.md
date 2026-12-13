@@ -18,6 +18,19 @@ Ver **[MODULO_ALIMENTACION.md](MODULO_ALIMENTACION.md)** para detalles, segurida
 docker compose up -d --build   # NODO 1 Cliente 172.28.0.10 (http://localhost:8080) | NODO 2 Servidor 172.28.0.20
 ```
 
+## 🧩 Módulos: Servicios, Casilleros, Rutinas, Accesos y Productos
+
+| Módulo | Funcionalidad |
+|---|---|
+| Servicios | Catálogo de servicios del gimnasio (precio, duración, categoría) |
+| Gestionar casilleros | Asignar/liberar casilleros a miembros, mantenimiento |
+| Gestionar rutinas de ejercicios | Rutina semanal por miembro con series, repeticiones, peso y descanso |
+| Gestionar accesos | Entradas/salidas; el servidor permite o niega según la membresía (módulo Pagos) |
+| Gestionar productos gym | Inventario con stock mínimo, ventas que descuentan stock e historial |
+
+Todas respetan el estilo **Cliente-Servidor** (el cliente solo envía peticiones HTTP; validación y reglas en el servidor) y el patrón MVC.
+Detalles, reglas de negocio y seguridad en **[MODULOS_GIMNASIO.md](MODULOS_GIMNASIO.md)**.
+
 ## 🏗️ Arquitectura
 
 ### Cliente-Servidor

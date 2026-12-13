@@ -43,7 +43,12 @@ $controllers = [
     'member' => 'MemberController',
     'class' => 'ClassController',
     'payment' => 'PaymentController',
-    'diet' => 'DietController'          // Grupo #4: Alimentación - Dieta semanal
+    'diet' => 'DietController',         // Grupo #4: Alimentación - Dieta semanal
+    'service' => 'ServiceController',   // Módulo Servicios
+    'locker' => 'LockerController',     // Módulo Gestionar casilleros
+    'routine' => 'RoutineController',   // Módulo Gestionar rutinas de ejercicios
+    'access' => 'AccessController',     // Módulo Gestionar accesos
+    'product' => 'ProductController'    // Módulo Gestionar productos del gym
 ];
 
 // SERVIDOR: Valida que el controlador existe
@@ -64,7 +69,8 @@ try {
     
     // SERVIDOR: Valida que el método existe y es público
     // (is_callable evita que el CLIENTE invoque métodos privados como validate())
-    if (!is_string($action) || !is_callable([$controller, $action])) {
+    // (los métodos mágicos como __construct tampoco son acciones)
+    if (!is_string($action) || strpos($action, '__') === 0 || !is_callable([$controller, $action])) {
         die('Acción no encontrada: ' . htmlspecialchars((string) $action));
     }
     

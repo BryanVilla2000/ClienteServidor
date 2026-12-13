@@ -16,6 +16,11 @@
                 <a href="/index.php?controller=class&action=index" class="nav-link">Clases</a>
                 <a href="/index.php?controller=payment&action=index" class="nav-link">Pagos</a>
                 <a href="/index.php?controller=diet&action=index" class="nav-link">Alimentación</a>
+                <a href="/index.php?controller=service&action=index" class="nav-link">Servicios</a>
+                <a href="/index.php?controller=locker&action=index" class="nav-link">Casilleros</a>
+                <a href="/index.php?controller=routine&action=index" class="nav-link">Rutinas</a>
+                <a href="/index.php?controller=access&action=index" class="nav-link">Accesos</a>
+                <a href="/index.php?controller=product&action=index" class="nav-link">Productos</a>
             </nav>
         </div>
     </header>
@@ -28,7 +33,12 @@
                 $messages = [
                     'created' => 'Registro creado exitosamente',
                     'updated' => 'Registro actualizado exitosamente',
-                    'deleted' => 'Registro eliminado exitosamente'
+                    'deleted' => 'Registro eliminado exitosamente',
+                    'assigned' => 'Casillero asignado exitosamente',
+                    'released' => 'Casillero liberado',
+                    'access_granted' => 'Acceso PERMITIDO: entrada registrada',
+                    'checked_out' => 'Salida registrada',
+                    'sold' => 'Venta registrada y stock actualizado'
                 ];
                 echo htmlspecialchars($messages[$_GET['success']] ?? 'Operación exitosa');
                 ?>
@@ -40,7 +50,12 @@
                 <?php
                 $messages = [
                     'not_found' => 'Registro no encontrado',
-                    'delete_failed' => 'Error al eliminar el registro'
+                    'delete_failed' => 'Error al eliminar el registro',
+                    'locker_occupied' => 'No se puede eliminar un casillero ocupado',
+                    'locker_unavailable' => 'El casillero ya no está disponible',
+                    'checkout_failed' => 'La salida ya estaba registrada',
+                    'access_denied' => 'Acceso DENEGADO: el intento quedó registrado en la bitácora',
+                    'product_has_sales' => 'No se puede eliminar un producto con ventas registradas'
                 ];
                 echo htmlspecialchars($messages[$_GET['error']] ?? 'Ha ocurrido un error');
                 ?>

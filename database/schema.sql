@@ -128,3 +128,177 @@ CROSS JOIN (VALUES
 ) AS v(day_of_week, meal_type, description, calories, protein_g, carbs_g, fat_g)
 WHERE dp.name = 'Plan Definición Semana 1'
 ON CONFLICT (diet_plan_id, day_of_week, meal_type) DO NOTHING;
+
+
+-- =====================================================================
+-- MÓDULO: SERVICIOS
+-- Servicios adicionales que ofrece el gimnasio
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS services (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    category VARCHAR(30) NOT NULL
+        CHECK (category IN ('personal_training', 'nutrition', 'physiotherapy', 'spa', 'evaluation', 'other')),
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0),
+    duration_minutes INTEGER NOT NULL CHECK (duration_minutes BETWEEN 5 AND 480),
+    description TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO services (name, category, price, duration_minutes, description) VALUES
+    ('Entrenamiento personal 1 a 1', 'personal_training', 25.00, 60, 'Sesión individual con entrenador certificado'),
+    ('Consulta nutricional', 'nutrition', 20.00, 45, 'Evaluación y recomendaciones de alimentación'),
+    ('Sauna', 'spa', 8.00, 30, 'Acceso al sauna seco'),
+    ('Evaluación física completa', 'evaluation', 15.00, 40, 'Peso, % de grasa, medidas y test de fuerza')
+ON CONFLICT (name) DO NOTHING;
+
+
+-- =====================================================================
+-- MÓDULO: GESTIONAR CASILLEROS
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS lockers (
+    id SERIAL PRIMARY KEY,
+    code VARCHAR(10) NOT NULL UNIQUE,
+    zone VARCHAR(10) NOT NULL CHECK (zone IN ('men', 'women', 'mixed')),
+    size VARCHAR(10) NOT NULL CHECK (size IN ('small', 'medium', 'large')),
+    monthly_price DECIMAL(10, 2) NOT NULL DEFAULT 0 CHECK (monthly_price >= 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'available' CHECK (status IN ('available', 'occupied', 'maintenance')),
+    member_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+    assigned_at DATE,
+    assigned_until DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    -- Un casillero ocupado siempre tiene miembro; uno libre nunca
+    CHECK ((status = 'occupied') = (member_id IS NOT NULL))
+);
+
+-- Un miembro solo puede tener un casillero
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lockers_member ON lockers(member_id) WHERE member_id IS NOT NULL;
+
+INSERT INTO lockers (code, zone, size, monthly_price) VALUES
+    ('A-01', 'men', 'small', 5.00),
+    ('A-02', 'men', 'medium', 7.00),
+    ('B-01', 'women', 'small', 5.00),
+    ('B-02', 'women', 'large', 10.00),
+    ('C-01', 'mixed', 'medium', 7.00)
+ON CONFLICT (code) DO NOTHING;
+
+
+-- =====================================================================
+-- MÓDULO: GESTIONAR RUTINAS DE EJERCICIOS
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS routines (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    goal VARCHAR(20) NOT NULL CHECK (goal IN ('strength', 'hypertrophy', 'endurance', 'weight_loss', 'flexibility')),
+    level VARCHAR(20) NOT NULL CHECK (level IN ('beginner', 'intermediate', 'advanced')),
+    days_per_week SMALLINT NOT NULL CHECK (days_per_week BETWEEN 1 AND 7),
+    notes TEXT,
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS routine_exercises (
+    id SERIAL PRIMARY KEY,
+    routine_id INTEGER NOT NULL REFERENCES routines(id) ON DELETE CASCADE,
+    day_of_week SMALLINT NOT NULL CHECK (day_of_week BETWEEN 1 AND 7), -- 1 = Lunes ... 7 = Domingo
+    exercise VARCHAR(100) NOT NULL,
+    muscle_group VARCHAR(20) NOT NULL
+        CHECK (muscle_group IN ('chest', 'back', 'legs', 'shoulders', 'arms', 'core', 'cardio', 'full_body')),
+    sets SMALLINT NOT NULL CHECK (sets BETWEEN 1 AND 10),
+    reps SMALLINT NOT NULL CHECK (reps BETWEEN 1 AND 100),
+    rest_seconds SMALLINT NOT NULL DEFAULT 60 CHECK (rest_seconds BETWEEN 0 AND 600),
+    weight_kg DECIMAL(6, 2) CHECK (weight_kg BETWEEN 0 AND 500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_routines_member ON routines(member_id);
+CREATE INDEX IF NOT EXISTS idx_routine_exercises_routine ON routine_exercises(routine_id);
+
+INSERT INTO routines (member_id, name, goal, level, days_per_week, notes)
+SELECT m.id, 'Fuerza Full Body', 'strength', 'beginner', 3, 'Calentar 10 minutos antes de cada sesión'
+FROM members m
+WHERE m.email = 'carlos.lopez@email.com'
+  AND NOT EXISTS (SELECT 1 FROM routines r WHERE r.name = 'Fuerza Full Body');
+
+INSERT INTO routine_exercises (routine_id, day_of_week, exercise, muscle_group, sets, reps, rest_seconds, weight_kg)
+SELECT r.id, v.day_of_week, v.exercise, v.muscle_group, v.sets, v.reps, v.rest_seconds, v.weight_kg
+FROM routines r
+CROSS JOIN (VALUES
+    (1, 'Sentadilla con barra', 'legs', 4, 8, 120, 60.00),
+    (1, 'Press de banca', 'chest', 4, 8, 120, 50.00),
+    (3, 'Peso muerto', 'back', 3, 6, 150, 80.00),
+    (3, 'Press militar', 'shoulders', 3, 10, 90, 30.00),
+    (5, 'Dominadas', 'back', 3, 8, 90, NULL),
+    (5, 'Plancha abdominal (segundos)', 'core', 3, 45, 60, NULL)
+) AS v(day_of_week, exercise, muscle_group, sets, reps, rest_seconds, weight_kg)
+WHERE r.name = 'Fuerza Full Body'
+  AND NOT EXISTS (SELECT 1 FROM routine_exercises re WHERE re.routine_id = r.id);
+
+
+-- =====================================================================
+-- MÓDULO: GESTIONAR ACCESOS
+-- Registro de entradas/salidas. El SERVIDOR decide si el acceso se
+-- permite según el estado del miembro y la vigencia de su membresía.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS access_logs (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    method VARCHAR(10) NOT NULL CHECK (method IN ('card', 'qr', 'manual')),
+    result VARCHAR(10) NOT NULL CHECK (result IN ('granted', 'denied')),
+    reason VARCHAR(150),
+    check_in TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    check_out TIMESTAMP,
+    CHECK (check_out IS NULL OR check_out >= check_in),
+    CHECK (result = 'granted' OR check_out IS NULL)
+);
+
+CREATE INDEX IF NOT EXISTS idx_access_logs_member ON access_logs(member_id);
+CREATE INDEX IF NOT EXISTS idx_access_logs_check_in ON access_logs(check_in);
+
+-- Datos de ejemplo: Juan Pérez tiene una membresía mensual vigente
+INSERT INTO payments (member_id, membership_type_id, amount, payment_date, payment_method, notes)
+SELECT m.id, mt.id, mt.price, CURRENT_DATE, 'card', 'Pago de ejemplo (módulo de accesos)'
+FROM members m
+CROSS JOIN membership_types mt
+WHERE m.email = 'juan.perez@email.com'
+  AND mt.name = 'Mensual'
+  AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.notes = 'Pago de ejemplo (módulo de accesos)');
+
+
+-- =====================================================================
+-- MÓDULO: GESTIONAR PRODUCTOS DEL GYM
+-- Catálogo con stock y ventas (cada venta descuenta stock en una transacción)
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS products (
+    id SERIAL PRIMARY KEY,
+    sku VARCHAR(20) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL,
+    category VARCHAR(20) NOT NULL CHECK (category IN ('supplements', 'drinks', 'accessories', 'clothing')),
+    price DECIMAL(10, 2) NOT NULL CHECK (price > 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    min_stock INTEGER NOT NULL DEFAULT 5 CHECK (min_stock >= 0),
+    status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS product_sales (
+    id SERIAL PRIMARY KEY,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+    member_id INTEGER REFERENCES members(id) ON DELETE SET NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    unit_price DECIMAL(10, 2) NOT NULL CHECK (unit_price >= 0),
+    total DECIMAL(10, 2) NOT NULL CHECK (total >= 0),
+    sold_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_sales_product ON product_sales(product_id);
+
+INSERT INTO products (sku, name, category, price, stock, min_stock) VALUES
+    ('SUP-WHEY-01', 'Proteína Whey 2 lb', 'supplements', 35.00, 12, 5),
+    ('SUP-CREA-01', 'Creatina 300 g', 'supplements', 25.00, 3, 5),
+    ('BEB-AGUA-01', 'Agua 600 ml', 'drinks', 0.75, 48, 24),
+    ('ACC-GUAN-01', 'Guantes de entrenamiento', 'accessories', 12.50, 8, 3),
+    ('ROP-CAMI-01', 'Camiseta Dry-Fit', 'clothing', 15.00, 10, 4)
+ON CONFLICT (sku) DO NOTHING;
