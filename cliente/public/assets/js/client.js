@@ -127,7 +127,7 @@ document.getElementById('content').addEventListener('click', (e) => {
 });
 
 // CLIENTE: Envío de formularios al SERVIDOR mediante POST
-document.getElementById('content').addEventListener('submit', (e) => {
+document.getElementById('content').addEventListener('submit', async (e) => {
     const form = e.target;
     const action = form.getAttribute('action') || '';
     if (!action.includes('controller=')) {
@@ -140,10 +140,10 @@ document.getElementById('content').addEventListener('submit', (e) => {
         // Formularios de búsqueda/filtro: los campos viajan en la URL
         const url = new URL(toServerPath(action), SERVER_BASE);
         body.forEach((value, key) => url.searchParams.set(key, value));
-        loadPath(url.pathname + url.search);
+        await loadPath(url.pathname + url.search);
         return;
     }
-    loadPath(toServerPath(action), method, body);
+    await loadPath(toServerPath(action), method, body);
 });
 
 // CLIENTE: Cargar página inicial y mostrar los nodos
