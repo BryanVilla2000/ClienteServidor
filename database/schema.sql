@@ -69,3 +69,62 @@ INSERT INTO classes (name, instructor, schedule_time, schedule_days, capacity, d
     ('Pilates', 'Laura Sánchez', '10:00:00', 'Lunes, Miércoles, Viernes', 18, 'Clase de pilates para fortalecimiento')
 ON CONFLICT DO NOTHING;
 
+
+-- =====================================================================
+-- MÓDULO: GESTIONAR ALIMENTACIÓN - DIETA SEMANAL (Grupo #4)
+-- Tablas del SERVIDOR de base de datos para planes de dieta semanales
+-- =====================================================================
+
+-- Tabla de Planes de Dieta (un plan semanal asignado a un miembro)
+CREATE TABLE IF NOT EXISTS diet_plans (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    goal VARCHAR(30) NOT NULL DEFAULT 'maintenance'
+        CHECK (goal IN ('weight_loss', 'muscle_gain', 'maintenance', 'definition')),
+    start_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    daily_calories INTEGER NOT NULL CHECK (daily_calories BETWEEN 800 AND 6000),
+    notes TEXT,
+    status VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabla de Comidas de la Dieta (detalle por día de la semana y tipo de comida)
+CREATE TABLE IF NOT EXISTS diet_meals (
+    id SERIAL PRIMARY KEY,
+    diet_plan_id INTEGER NOT NULL REFERENCES diet_plans(id) ON DELETE CASCADE,
+    day_of_week SMALLINT NOT NULL CHECK (day_of_week BETWEEN 1 AND 7), -- 1 = Lunes ... 7 = Domingo
+    meal_type VARCHAR(20) NOT NULL
+        CHECK (meal_type IN ('breakfast', 'mid_morning', 'lunch', 'snack', 'dinner')),
+    description VARCHAR(255) NOT NULL,
+    calories INTEGER NOT NULL CHECK (calories BETWEEN 0 AND 3000),
+    protein_g DECIMAL(6, 2) DEFAULT 0 CHECK (protein_g >= 0),
+    carbs_g DECIMAL(6, 2) DEFAULT 0 CHECK (carbs_g >= 0),
+    fat_g DECIMAL(6, 2) DEFAULT 0 CHECK (fat_g >= 0),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (diet_plan_id, day_of_week, meal_type)
+);
+
+CREATE INDEX IF NOT EXISTS idx_diet_plans_member ON diet_plans(member_id);
+CREATE INDEX IF NOT EXISTS idx_diet_meals_plan ON diet_meals(diet_plan_id);
+
+-- Datos de ejemplo: un plan de dieta para Juan Pérez (solo si aún no existe)
+INSERT INTO diet_plans (member_id, name, goal, start_date, daily_calories, notes)
+SELECT m.id, 'Plan Definición Semana 1', 'definition', CURRENT_DATE, 2200, 'Beber 2.5 litros de agua al día'
+FROM members m
+WHERE m.email = 'juan.perez@email.com'
+  AND NOT EXISTS (SELECT 1 FROM diet_plans dp WHERE dp.name = 'Plan Definición Semana 1');
+
+INSERT INTO diet_meals (diet_plan_id, day_of_week, meal_type, description, calories, protein_g, carbs_g, fat_g)
+SELECT dp.id, v.day_of_week, v.meal_type, v.description, v.calories, v.protein_g, v.carbs_g, v.fat_g
+FROM diet_plans dp
+CROSS JOIN (VALUES
+    (1, 'breakfast', 'Avena con frutos rojos y 2 huevos', 450, 25.00, 55.00, 14.00),
+    (1, 'lunch', 'Pechuga de pollo a la plancha con arroz integral y ensalada', 650, 50.00, 70.00, 15.00),
+    (1, 'dinner', 'Salmón al horno con vegetales', 550, 40.00, 20.00, 30.00),
+    (2, 'breakfast', 'Yogur griego con granola y plátano', 400, 22.00, 60.00, 8.00),
+    (2, 'lunch', 'Lomo de res con quinoa y brócoli', 700, 48.00, 65.00, 22.00),
+    (3, 'breakfast', 'Tostadas integrales con aguacate y huevo', 420, 20.00, 40.00, 20.00)
+) AS v(day_of_week, meal_type, description, calories, protein_g, carbs_g, fat_g)
+WHERE dp.name = 'Plan Definición Semana 1'
+ON CONFLICT (diet_plan_id, day_of_week, meal_type) DO NOTHING;

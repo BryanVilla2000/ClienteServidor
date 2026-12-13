@@ -15,6 +15,7 @@
                 <a href="/index.php?controller=member&action=index" class="nav-link">Miembros</a>
                 <a href="/index.php?controller=class&action=index" class="nav-link">Clases</a>
                 <a href="/index.php?controller=payment&action=index" class="nav-link">Pagos</a>
+                <a href="/index.php?controller=diet&action=index" class="nav-link">Alimentación</a>
             </nav>
         </div>
     </header>
@@ -29,7 +30,7 @@
                     'updated' => 'Registro actualizado exitosamente',
                     'deleted' => 'Registro eliminado exitosamente'
                 ];
-                echo $messages[$_GET['success']] ?? 'Operación exitosa';
+                echo htmlspecialchars($messages[$_GET['success']] ?? 'Operación exitosa');
                 ?>
             </div>
         <?php endif; ?>
@@ -41,7 +42,7 @@
                     'not_found' => 'Registro no encontrado',
                     'delete_failed' => 'Error al eliminar el registro'
                 ];
-                echo $messages[$_GET['error']] ?? 'Ha ocurrido un error';
+                echo htmlspecialchars($messages[$_GET['error']] ?? 'Ha ocurrido un error');
                 ?>
             </div>
         <?php endif; ?>

@@ -9,6 +9,15 @@ Aplicación web PHP que demuestra la arquitectura **Cliente-Servidor** utilizand
 
 **Incluye pipeline completo de DevSecOps con GitHub Actions** para garantizar calidad de código, seguridad y despliegue automatizado.
 
+## 🥗 Módulo Grupo #4: Alimentación - Dieta Semanal
+
+Gestión de planes de dieta semanales por miembro (Lunes a Domingo, 5 comidas al día, totales de calorías y macronutrientes).
+Ver **[MODULO_ALIMENTACION.md](MODULO_ALIMENTACION.md)** para detalles, seguridad aplicada y la simulación de **dos nodos** con Docker:
+
+```bash
+docker compose up -d --build   # NODO 1 Cliente 172.28.0.10 (http://localhost:8080) | NODO 2 Servidor 172.28.0.20
+```
+
 ## 🏗️ Arquitectura
 
 ### Cliente-Servidor
