@@ -25,7 +25,7 @@ echo ""
 
 # Crear estructura de directorios
 echo -e "${YELLOW}[1/6] Creando estructura de directorios...${NC}"
-sudo mkdir -p "$SERVIDOR_DIR"/{config,models,controllers,views/{members,classes,payments,layouts},public/assets/{css,js},database}
+sudo mkdir -p "$SERVIDOR_DIR"/{config,models,controllers,views/{members,classes,payments,diets,layouts},public/assets/{css,js},database}
 echo -e "${GREEN}✅ Directorios creados${NC}"
 
 # Copiar archivos de la aplicación

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Gimnasio - Cliente</title>
+    <link rel="stylesheet" href="/assets/css/style.css?v=2">
+</head>
+<body>
+    <!-- NODO 1 - CLIENTE: solo contiene HTML, CSS y JavaScript estáticos -->
+    <header class="header">
+        <div class="container">
+            <h1 class="logo">🏋️ Gimnasio MVC</h1>
+            <nav class="nav">
+                <a href="#" data-controller="member" class="nav-link">Miembros</a>
+                <a href="#" data-controller="class" class="nav-link">Clases</a>
+                <a href="#" data-controller="payment" class="nav-link">Pagos</a>
+                <a href="#" data-controller="diet" class="nav-link">Alimentación</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main container" id="content">
+        <div id="loading">Cargando desde el servidor...</div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>Sistema de Gestión de Gimnasio - Arquitectura Cliente-Servidor</p>
+            <p><small id="node-info">CLIENTE: Nodo 1 | SERVIDOR: Nodo 2</small></p>
+            <p><small id="last-request"></small></p>
+        </div>
+    </footer>
+
+    <script>
+        // Configuración del SERVIDOR (NODO 2). Se reemplaza al desplegar.
+        window.SERVER_URL = 'SERVER_IP_PLACEHOLDER';
+        // Dirección real del NODO 2 (solo informativa, se muestra en el pie de página)
+        window.SERVER_NODE = 'SERVER_NODE_PLACEHOLDER';
+        // Dirección del propio NODO 1 (solo informativa)
+        window.CLIENT_NODE = 'CLIENT_NODE_PLACEHOLDER';
+    </script>
+    <script src="/assets/js/client.js?v=3"></script>
+</body>
+</html>

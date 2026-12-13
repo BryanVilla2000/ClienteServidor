@@ -42,7 +42,8 @@ $action = $_GET['action'] ?? 'index';
 $controllers = [
     'member' => 'MemberController',
     'class' => 'ClassController',
-    'payment' => 'PaymentController'
+    'payment' => 'PaymentController',
+    'diet' => 'DietController'          // Grupo #4: Alimentación - Dieta semanal
 ];
 
 // SERVIDOR: Valida que el controlador existe
@@ -61,9 +62,10 @@ if (!class_exists($controllerClass)) {
 try {
     $controller = new $controllerClass();
     
-    // SERVIDOR: Valida que el método existe
-    if (!method_exists($controller, $action)) {
-        die('Acción no encontrada: ' . $action);
+    // SERVIDOR: Valida que el método existe y es público
+    // (is_callable evita que el CLIENTE invoque métodos privados como validate())
+    if (!is_string($action) || !is_callable([$controller, $action])) {
+        die('Acción no encontrada: ' . htmlspecialchars((string) $action));
     }
     
     // SERVIDOR: Ejecuta la acción del controlador

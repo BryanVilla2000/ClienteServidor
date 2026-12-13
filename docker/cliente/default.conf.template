@@ -1,0 +1,35 @@
+# NODO 1 - CLIENTE: Nginx sirve solo archivos estáticos (HTML, CSS, JS).
+# No ejecuta PHP ni tiene acceso a la base de datos.
+# Las peticiones a /api/ se envían por la red al NODO 2 (SERVIDOR): ${SERVER_NODE}
+server {
+    listen 80;
+    server_name _;
+    server_tokens off;
+    # Mantiene las redirecciones relativas (conserva el puerto publicado, ej. :8080)
+    absolute_redirect off;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    # Archivos estáticos del CLIENTE
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location /assets/ {
+        expires 1h;
+    }
+
+    # CLIENTE -> SERVIDOR: reenvía la petición HTTP al NODO 2
+    location /api/ {
+        proxy_pass ${SERVER_NODE}/;
+        # Las redirecciones del SERVIDOR (Location: /index.php?...) vuelven por /api/
+        proxy_redirect / /api/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}

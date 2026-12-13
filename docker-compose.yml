@@ -1,0 +1,110 @@
+# =====================================================================
+# Simulación de la arquitectura CLIENTE - SERVIDOR en DOS NODOS
+#
+#   NODO 1 - CLIENTE   (Nginx: HTML/CSS/JS estáticos)   IP 172.28.0.10
+#   NODO 2 - SERVIDOR  (Apache + PHP: MVC)              IP 172.28.0.20
+#            └─ BD del SERVIDOR (PostgreSQL)            IP 172.28.0.30
+#
+# Uso:
+#   docker compose up -d --build
+#   Abrir el CLIENTE en el navegador:  http://localhost:8080
+#   (o desde otro equipo de la red:     http://<IP-de-este-equipo>:8080)
+#
+#   El navegador solo habla con el NODO 1 (CLIENTE). El NODO 1 envía cada
+#   petición /api/... por la red interna al NODO 2 (SERVIDOR, 172.28.0.20).
+#   En los logs del SERVIDOR se ve que las peticiones llegan desde 172.28.0.10:
+#       docker logs -f gimnasio-servidor
+#
+#   El SERVIDOR también se publica en http://localhost:8081 para pruebas directas.
+#
+# Credenciales SOLO para la demo local. Se pueden cambiar con variables
+# de entorno (ej: DB_PASS=otra docker compose up -d).
+# =====================================================================
+
+name: gimnasio
+
+services:
+  # ---------------------------------------------------------------
+  # NODO 2 - SERVIDOR: Base de datos PostgreSQL
+  # ---------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: gimnasio-db
+    hostname: servidor-db
+    environment:
+      POSTGRES_DB: gimnasio_db
+      POSTGRES_USER: ${DB_USER:-gimnasio}
+      POSTGRES_PASSWORD: ${DB_PASS:-gimnasio_dev}
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-gimnasio} -d gimnasio_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      gimnasio_net:
+        ipv4_address: 172.28.0.30
+
+  # ---------------------------------------------------------------
+  # NODO 2 - SERVIDOR: Aplicación PHP (Modelos, Vistas, Controladores)
+  # ---------------------------------------------------------------
+  servidor:
+    build:
+      context: .
+      dockerfile: docker/servidor/Dockerfile
+    container_name: gimnasio-servidor
+    hostname: nodo2-servidor
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: gimnasio_db
+      DB_USER: ${DB_USER:-gimnasio}
+      DB_PASS: ${DB_PASS:-gimnasio_dev}
+      # Origen permitido por CORS: el NODO 1 (CLIENTE)
+      CLIENTE_ORIGIN: ${CLIENTE_ORIGIN:-http://172.28.0.10}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+    networks:
+      gimnasio_net:
+        ipv4_address: 172.28.0.20
+
+  # ---------------------------------------------------------------
+  # NODO 1 - CLIENTE: Nginx sirviendo solo archivos estáticos
+  # ---------------------------------------------------------------
+  cliente:
+    image: nginx:1.27-alpine
+    container_name: gimnasio-cliente
+    hostname: nodo1-cliente
+    environment:
+      # Dirección del NODO 2 (SERVIDOR) en la red interna
+      SERVER_NODE: http://172.28.0.20
+      # Ruta que usa el JavaScript del CLIENTE para llegar al SERVIDOR
+      SERVER_URL: ${SERVER_URL:-/api}
+    volumes:
+      - ./cliente/public/index.html:/opt/cliente/index.html:ro
+      - ./cliente/public/assets/js/client.js:/usr/share/nginx/html/assets/js/client.js:ro
+      - ./public/assets/css/style.css:/usr/share/nginx/html/assets/css/style.css:ro
+      - ./docker/cliente/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./docker/cliente/40-server-url.sh:/docker-entrypoint.d/40-server-url.sh:ro
+    depends_on:
+      - servidor
+    ports:
+      - "8080:80"
+    networks:
+      gimnasio_net:
+        ipv4_address: 172.28.0.10
+
+networks:
+  gimnasio_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  db_data:
