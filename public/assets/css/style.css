@@ -434,3 +434,171 @@ body {
     color: var(--danger-color);
     font-weight: 600;
 }
+
+/* =====================================================================
+   Módulos Servicios, Casilleros, Rutinas, Accesos y Productos - CLIENTE
+   ===================================================================== */
+.nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.nav-link {
+    padding: 0.4rem 0.7rem;
+}
+
+.btn-success {
+    background-color: var(--success-color);
+    color: white;
+}
+
+.btn-success:hover {
+    background-color: #059669;
+}
+
+.badge-danger {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.alert-info {
+    background-color: #e0f2fe;
+    color: #075985;
+}
+
+.text-danger {
+    color: var(--danger-color);
+    font-weight: 600;
+}
+
+.form-help {
+    color: var(--text-light);
+    font-size: 0.85rem;
+    margin-bottom: 1.5rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.inline-form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.inline-form input {
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.module-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.module-summary > div {
+    background-color: var(--bg-color);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 1rem;
+}
+
+.module-summary span {
+    display: block;
+    color: var(--text-light);
+    font-size: 0.8rem;
+}
+
+.module-summary strong {
+    font-size: 1.1rem;
+}
+
+.module-notes {
+    background-color: #fffbeb;
+    border-left: 3px solid var(--warning-color);
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    margin-bottom: 1.5rem;
+}
+
+.routine-week {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+}
+
+.routine-day {
+    background-color: var(--bg-color);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 1rem;
+}
+
+.routine-day h3 {
+    font-size: 1rem;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+}
+
+.routine-day h3 small {
+    color: var(--text-light);
+    font-weight: normal;
+}
+
+.routine-rest {
+    opacity: 0.75;
+}
+
+.routine-exercise {
+    background-color: #eff6ff;
+    border-left: 3px solid var(--primary-color);
+    border-radius: 4px;
+    padding: 0.4rem 0.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.routine-exercise small {
+    display: block;
+    color: var(--text-light);
+}
+
+.routine-exercise-actions {
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    margin-top: 0.3rem;
+}
+
+.routine-exercise-actions a {
+    color: var(--primary-color);
+}
+
+.routine-exercise-actions a.link-danger {
+    color: var(--danger-color);
+}
+
+.routine-add {
+    display: block;
+    text-align: center;
+    color: var(--text-light);
+    text-decoration: none;
+    font-size: 0.85rem;
+    border: 1px dashed var(--border-color);
+    border-radius: 4px;
+    padding: 0.3rem;
+}
+
+.routine-add:hover {
+    color: var(--primary-color);
+    border-color: var(--primary-color);
+}

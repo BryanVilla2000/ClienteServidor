@@ -4,13 +4,19 @@
          bootstrap="tests/bootstrap.php"
          colors="true">
     <testsuites>
-        <testsuite name="Modulo Alimentacion - Dieta Semanal">
+        <testsuite name="Modulos del Gimnasio">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
     <coverage>
         <include>
             <file>models/DietValidator.php</file>
+            <file>models/Validator.php</file>
+            <file>models/ServiceValidator.php</file>
+            <file>models/LockerValidator.php</file>
+            <file>models/RoutineValidator.php</file>
+            <file>models/AccessValidator.php</file>
+            <file>models/ProductValidator.php</file>
         </include>
     </coverage>
 </phpunit>
